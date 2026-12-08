@@ -1,0 +1,47 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "5.8",
+    "Category": "",
+    "Description": "",
+    "Modules": [
+        {
+            "Name": "MaritimeSim",
+            "Type": "Runtime",
+            "LoadingPhase": "Default"
+        }
+    ],
+    "Plugins": [
+        {
+            "Name": "ModelingToolsEditorMode",
+            "Enabled": true,
+            "TargetAllowList": [
+                "Editor"
+            ]
+        },
+        {
+            "Name": "PythonScriptPlugin",
+            "Enabled": true,
+            "TargetAllowList": [
+                "Editor"
+            ]
+        },
+        {
+            "Name": "EditorScriptingUtilities",
+            "Enabled": true,
+            "TargetAllowList": [
+                "Editor"
+            ]
+        },
+        {
+            "Name": "CableComponent",
+            "Enabled": true
+        },
+        {
+            "Name": "GameInputWindows",
+            "Enabled": true,
+            "SupportedTargetPlatforms": [
+                "Win64"
+            ]
+        }
+    ]
+}

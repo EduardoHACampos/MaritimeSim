@@ -1,0 +1,26 @@
+MaritimeSim - third-party content
+=================================
+
+The 3D models and textures are NOT included in this repository (code only).
+They can be downloaded from the sources below.
+
+ROV "Doc Ricketts" 3D model
+  Author: MBARI (Monterey Bay Aquarium Research Institute); textured and animated by Craig Mink,
+          Monterey Bay Aquarium.
+  Source: https://sketchfab.com/3d-models/doc-ricketts-rov-def365ad47894a06b5f0fb2876795bf9
+  License: Creative Commons Attribution 4.0 (CC BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+  Changes: imported into Unreal Engine as a single static mesh; materials rebuilt for Unreal's PBR shading.
+  Files: SourceArt/Models/doc_ricketts, Content/Models/DocRicketts
+
+R/V Gunnerus 3D model and data (NTNU Gunnerus Open Data)
+  Source: https://shiplab.github.io/gunnerus/  (repository github.com/shiplab/gunnerus)
+  License: Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0) - non-commercial use only;
+           commercial use requires approval (see the source page).
+  Files: SourceArt/Models/gunnerus (gunnerus_unreal.glb = the same model, decompressed with gltf-transform),
+         ExternalData/gunnerus (measured data, not in git)
+  Measured data paper: Wang et al. (2025), Ocean Engineering 320, 120189, doi:10.1016/j.oceaneng.2024.120189
+
+Sand textures "Coast Sand 01"
+  Source: Poly Haven - https://polyhaven.com/a/coast_sand_01
+  License: CC0 (public domain).
+  Files: SourceArt/Textures/coast_sand_01, Content/Textures/T_Sand_*
