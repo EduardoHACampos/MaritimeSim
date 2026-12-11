@@ -90,7 +90,7 @@ Roll decay: natural period **6.39 s** in the simulator against **~6.1 s** on the
 ## 🧩 Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     W["Weather<br/>dynamic or Open-Meteo"] --> S["Sea spectrum<br/>JONSWAP to Gerstner"]
     S --> O["OceanSubsystem<br/>single water surface"]
     O --> V["Ocean mesh"]
