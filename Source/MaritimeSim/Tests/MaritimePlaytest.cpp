@@ -16,6 +16,7 @@
 #include "UI/MaritimeHud.h"
 #include "UI/ScenarioWidgets.h"
 #include "UI/ConsoleOverlay.h"
+#include "Data/TelemetrySubsystem.h"
 #include "Environment/OceanSubsystem.h"
 #include "Environment/OceanSurface.h"
 #include "Environment/Seabed.h"
@@ -186,6 +187,53 @@ void UMaritimePlaytestSubsystem::Shot(const FString& Name)
 	Log(TEXT("picture ") + Name + TEXT(".png"));
 }
 
+void UMaritimePlaytestSubsystem::RecordFrame()
+{
+	// -PlaytestRecord=<words>: a picture every frame (or every -PlaytestRecordEvery=N frames) while the current step's
+	// label contains one of the comma-separated words ("all" = the whole run), into Saved/Playtest/rec, for the
+	// README's animated pictures. Run it with -UseFixedTimeStep: every frame is then exactly 1/30 s of simulated time,
+	// however long saving the picture takes, so the frames play back smoothly.
+	if (!bRecordParsed)
+	{
+		bRecordParsed = true;
+		FString Words;
+		if (FParse::Value(FCommandLine::Get(), TEXT("PlaytestRecord="), Words, false))
+		{
+			Words.ParseIntoArray(RecordWords, TEXT(","));
+			FParse::Value(FCommandLine::Get(), TEXT("PlaytestRecordEvery="), RecordEvery);
+			RecordEvery = FMath::Max(1, RecordEvery);
+			Log(FString::Printf(TEXT("recording frames while the step contains: %s (every %d frames)"), *Words, RecordEvery));
+		}
+	}
+	if (RecordWords.Num() == 0 || Clock - LastShot < 0.05)
+	{
+		return;	// nothing to record, or a named picture was asked this frame: it keeps the one request
+	}
+	const FString Label = Steps.IsValidIndex(StepIndex) ? Steps[StepIndex].Label : FString();
+	if (!RecordWords.ContainsByPredicate([&Label](const FString& Word) { return Word == TEXT("all") || Label.Contains(Word); }))
+	{
+		return;
+	}
+	if (ARovPawn* R = Cast<ARovPawn>(Pawn()))
+	{
+		// The robot keeps the game window in front, so a mouse moved over it would turn the pilot camera mid-shot:
+		// hold the camera at its home pose while recording.
+		R->CameraPan = 0.0f;
+		R->CameraTilt = -10.0f;
+		R->ApplyCameraPose();
+	}
+	if (RecordTicks++ % RecordEvery != 0)
+	{
+		return;
+	}
+	const FString Dir = FPaths::ProjectSavedDir() / TEXT("Playtest") / TEXT("rec");
+	if (RecordedFrames == 0)
+	{
+		IFileManager::Get().MakeDirectory(*Dir, true);
+	}
+	FScreenshotRequest::RequestScreenshot(Dir / FString::Printf(TEXT("f_%06d.png"), RecordedFrames++), true, false);
+}
+
 void UMaritimePlaytestSubsystem::Quit()
 {
 	if (!bQuitting)
@@ -265,6 +313,43 @@ void UMaritimePlaytestSubsystem::LogNewMessages()
 			}
 		}
 	}
+}
+
+bool UMaritimePlaytestSubsystem::ConsoleFocusSettled()
+{
+	// The telemetry console opens in its own cmd window when Play starts and takes the keyboard focus from the game, as
+	// any new window does. On focus loss the engine flushes the pressed keys (so a physical key let go in another window
+	// can't stay stuck), which would swallow a key the robot injects at that moment. The robot's keys can't stick, so it
+	// turns that flush off for its player (AMaritimePlayerController::bKeepKeysOnFocusLoss), then waits for the console
+	// window to take the focus (or 15 s) and 1 s more, so every run starts from the same desktop state.
+	if (bConsoleSettled)
+	{
+		return true;
+	}
+	if (AMaritimePlayerController* P = PC())
+	{
+		P->bKeepKeysOnFocusLoss = true;
+	}
+	const UTelemetrySubsystem* Telemetry = GetWorld()->GetSubsystem<UTelemetrySubsystem>();
+	if (!Telemetry || !Telemetry->HasLaunchedConsole())
+	{
+		bConsoleSettled = true;
+		return true;
+	}
+	const bool bActive = FSlateApplication::Get().IsActive();
+	if (bActive != bAppWasActive)
+	{
+		bAppWasActive = bActive;
+		LastActivationChange = Clock;
+		bConsoleTookFocus |= !bActive;
+	}
+	if ((bConsoleTookFocus && Clock - LastActivationChange > 1.0) || Clock > 15.0)
+	{
+		bConsoleSettled = true;
+		Log(bConsoleTookFocus ? TEXT("the telemetry console window took the focus: carrying on (the robot's keys still reach the game)")
+			: TEXT("no focus change seen while the telemetry console opened: carrying on"));
+	}
+	return bConsoleSettled;
 }
 
 // --- Input -------------------------------------------------------------------------------------------------------------
@@ -662,10 +747,11 @@ void UMaritimePlaytestSubsystem::Tick(float DeltaTime)
 		Quit();
 		return;
 	}
-	if (Clock < 4.0)
+	if (Clock < 4.0 || !ConsoleFocusSettled())
 	{
 		return;	// let the level settle and the player take a vehicle
 	}
+	RecordFrame();
 	if (Mode == TEXT("monkey"))
 	{
 		TickMonkey(DeltaTime);

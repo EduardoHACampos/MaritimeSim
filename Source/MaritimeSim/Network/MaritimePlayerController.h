@@ -119,6 +119,18 @@ public:
 	UFUNCTION(Exec)
 	void Players();
 
+	/**
+	 * Set by the playtest robot (Tests/MaritimePlaytest): keep the pressed keys when another window takes the focus.
+	 * The engine flushes them on focus loss so a physical key released in another window can't stay stuck; the robot's
+	 * keys are injected, so nothing can stick, and a flush would only make the game miss its next key presses (the
+	 * telemetry console's window takes the focus when it opens, and so does anything the person at the PC clicks on).
+	 */
+	bool bKeepKeysOnFocusLoss = false;
+	virtual bool ShouldFlushKeysWhenViewportFocusChanges() const override
+	{
+		return !bKeepKeysOnFocusLoss && Super::ShouldFlushKeysWhenViewportFocusChanges();
+	}
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;

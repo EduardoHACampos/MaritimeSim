@@ -13,6 +13,7 @@ in irregular seas with currents, wind and real weather.
 ![Multiplayer](https://img.shields.io/badge/Multiplayer-crew_stations-6E40C9?style=for-the-badge)
 ![Validated](https://img.shields.io/badge/Validated-R%2FV_Gunnerus_data-0F6FC6?style=for-the-badge)
 
+[Demo](#-demo) •
 [Highlights](#-highlights) •
 [Validation](#-validation-against-the-real-ship) •
 [Architecture](#-architecture) •
@@ -22,6 +23,10 @@ in irregular seas with currents, wind and real weather.
 
 </div>
 
+<p align="center">
+  <img src="docs/images/hero_rov_chase.jpg" alt="The Doc Ricketts ROV underwater, its umbilical rising to the surface" width="100%">
+</p>
+
 ---
 
 The focus is on physics and on how offshore operations actually work: the sea, the ship and the ROV are driven by
@@ -30,6 +35,35 @@ models taken from naval engineering, and the ship's motions are checked against 
 > [!NOTE]
 > **Source code only.** The 3D models, textures, materials and the level are not in this repository
 > (see [Building](#-building) and [CREDITS.txt](CREDITS.txt)).
+> A packaged Windows build that runs without Unreal is on the
+> [Releases](https://github.com/EduardoHACampos/MaritimeSim/releases/latest) page.
+
+## 🎬 Demo
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/launch.gif" alt="Launch through the stern A-frame"></td>
+    <td width="50%"><img src="docs/images/valve.gif" alt="Manipulator turning a manifold valve"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Launch</b> (4× speed): the winch lifts the ROV into the A-frame docking head, the A-frame swings out over the stern and lowers it into the water</sub></td>
+    <td align="center"><sub><b>Manifold valve</b> (2× speed): the 7-function arm reaches out, grips the T-handle and gives it a quarter turn until the indicator turns green</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/rough_sea_dp.gif" alt="The ship pitching and rolling on DP in rough seas"></td>
+    <td width="50%"><img src="docs/images/recovery.gif" alt="ROV recovery at the stern"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Rough sea</b> (real time, Hs 2.9 m, 24 kn wind): the ship pitches and rolls while DP holds it on station; the weather limits put the LARS on NO-GO</sub></td>
+    <td align="center"><sub><b>Recovery</b> (5× speed): the ROV waits in the recovery ring behind the stern, then the winch lifts it and the A-frame swings it back on deck</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/telemetry_console.gif" alt="Telemetry console decoding the NMEA and ROV streams live" width="85%"><br>
+  <sub><b>Telemetry console</b> (real time, during a recovery): opens on its own when the simulator starts and decodes
+  every instrument stream live (GNSS, gyro, motion sensor, echo sounder, ROV channels, LARS)</sub>
+</p>
 
 ## ✨ Highlights
 
@@ -63,7 +97,9 @@ models taken from naval engineering, and the ship's motions are checked against 
 - **Crew stations** over the network: ROV pilot, arm co-pilot and LARS operator. Physics runs on the server; clients
   replay state snapshots with Hermite interpolation.
 - **Telemetry over UDP** in the formats real equipment uses: NMEA 0183 (`GGA`, `VTG`, `ZDA`, `HDT`, `ROT`, `DPT`),
-  TSS1 motion sensor and multiplexed ROV channels, with a Python console that decodes them live.
+  TSS1 motion sensor and multiplexed ROV channels. A Python console opens in its own window when the simulator
+  starts, in the editor and in the packaged game (which ships a minimal Python, nothing to install), checks every
+  checksum, decodes the streams live and closes with the simulator (`-NoTelemetryConsole` turns it off).
 - **Scenarios:** free run plus 6 scripted operations (launch and recovery, deep dive, manifold valve, strong
   current, DP station keeping, joint operation with 2 ROVs).
 - **Data logging:** 10 Hz CSV recorder for every vehicle and a Python script that checks a run against reference

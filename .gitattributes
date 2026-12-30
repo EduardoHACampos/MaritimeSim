@@ -12,3 +12,5 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
+# README pictures: plain git (not LFS), so GitHub shows them directly
+docs/images/* -filter -diff -merge -text

@@ -21,6 +21,9 @@ param([string]$Mode = "controls",   # controls | scenarios | soak | mp | cable |
 #                     then the arm co-pilot and LARS operator stations from the menu, then leave (-Lag: bad internet)
 # Results: lines with [Playtest] in Saved\Logs\Playtest_<mode><tag>.log; pictures in Saved\Playtest (packaged:
 # C:\Dev\MaritimeSim_Build\Windows\MaritimeSim\Saved\Playtest).
+# Frames for the README animations: -Extra "-UseFixedTimeStep -PlaytestRecord=launch,recovery" saves a picture every
+# frame while the step's name has one of the words ("all" = the whole run; -PlaytestRecordEvery=2 = every other frame)
+# into Saved\Playtest\rec, each frame exactly 1/30 s of simulated time.
 
 $Editor = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 $Project = "C:\Dev\MaritimeSim\MaritimeSim.uproject"

@@ -5,7 +5,8 @@ Listens on one UDP port per device, exactly like software on a real vessel liste
 NMEA sentence's checksum, decodes it and shows it live; the ROV stream is de-multiplexed channel by channel.
 Every received line is also written to Saved/Telemetry/telemetry_<date_time>.log for later analysis.
 
-The simulator opens this automatically in a cmd window when Play starts (UTelemetrySubsystem). By hand:
+The simulator opens this automatically in a cmd window when Play starts (UTelemetrySubsystem), in the editor and in
+the packaged game, and passes "--parent <pid>": the console closes itself when that process ends. By hand:
     "C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" Tools/telemetry_console.py
 
 Standard library only (socket, select): runs with Unreal's bundled Python.
@@ -141,6 +142,17 @@ class Port:
         self.lines = collections.OrderedDict()  # sentence key -> (raw, decoded)
 
 
+def parent_watch():
+    """'--parent <pid>' (the simulator that opened this console): returns a function telling whether it still runs."""
+    try:
+        pid = int(sys.argv[sys.argv.index("--parent") + 1])
+        import _winapi  # built into CPython on Windows (subprocess uses it)
+        handle = _winapi.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE: enough to wait on it
+    except (ValueError, IndexError, ImportError, OSError):
+        return lambda: True
+    return lambda: _winapi.WaitForSingleObject(handle, 0) != 0  # 0 = WAIT_OBJECT_0: the process has ended
+
+
 def main():
     os.system("")  # turn on ANSI colours in the Windows console
     os.system("title MaritimeSim Telemetry")
@@ -154,7 +166,9 @@ def main():
     for number, name in PORTS.items():
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
-            s.bind(("0.0.0.0", number))
+            # Loopback only: the simulator sends to 127.0.0.1, and listening on every network (0.0.0.0) makes the
+            # Windows Firewall ask the player to allow Python on public and private networks.
+            s.bind(("127.0.0.1", number))
         except OSError:
             print("Port %d is already in use: another telemetry console is probably open. Closing in 5 s." % number)
             time.sleep(5)
@@ -163,8 +177,9 @@ def main():
         sockets[s] = number
         ports[number] = Port(number, name)
 
+    parent_alive = parent_watch()
     start = time.time()
-    next_draw = 0.0
+    next_draw = next_parent_check = 0.0
     while True:
         readable, _, _ = select.select(list(sockets), [], [], 0.1)
         now = time.time()
@@ -202,6 +217,13 @@ def main():
         if now >= next_draw:
             next_draw = now + 0.5
             draw(ports, now, log_path)
+
+        if now >= next_parent_check:
+            next_parent_check = now + 1.0
+            if not parent_alive():
+                print("\nThe simulator has closed: closing the telemetry console (raw log kept: %s)." % os.path.basename(log_path))
+                time.sleep(3)
+                return 0
 
 
 def draw(ports, now, log_path):

@@ -178,13 +178,20 @@ private:
 	ARovPawn* ShipRov() const;
 	FVector RovLocalVelocity(const ARovPawn* Rov) const;	// m/s in the ROV's axes
 	void Shot(const FString& Name);
+	void RecordFrame();
 	void Log(const FString& Line) const;
 	void LogNewMessages();
 	void Quit();
 
+	bool ConsoleFocusSettled();
+
 	FString Mode;
 	double Clock = 0.0;
 	bool bStarted = false;
+	bool bAppWasActive = true;			// focus watch while the telemetry console window opens (ConsoleFocusSettled)
+	bool bConsoleTookFocus = false;
+	bool bConsoleSettled = false;
+	double LastActivationChange = 0.0;
 	bool bQuitting = false;
 	double QuitAt = -1.0;
 
@@ -220,6 +227,12 @@ private:
 	TArray<float> FrameTimes;
 	double LastRealTime = 0.0;
 	double LastShot = -10.0;
+	// -PlaytestRecord: a picture every frame while the step matches (README animations).
+	TArray<FString> RecordWords;
+	bool bRecordParsed = false;
+	int32 RecordEvery = 1;
+	int32 RecordTicks = 0;
+	int32 RecordedFrames = 0;
 	TArray<FString> Summary;
 
 	TSet<FString> SeenMessages;

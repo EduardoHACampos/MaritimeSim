@@ -56,6 +56,9 @@ public:
 	/** Wraps a sentence body as NMEA 0183: "$" + body + "*" + checksum + CR LF. */
 	static FString Nmea(const FString& Body);
 
+	/** True once this world opened the telemetry console window (it takes the keyboard focus when it appears). */
+	bool HasLaunchedConsole() const { return bConsoleLaunched; }
+
 private:
 	void FindSources();
 	void SendGnssAndEcho();
@@ -68,6 +71,7 @@ private:
 
 	FSocket* Socket = nullptr;
 	TSharedPtr<FInternetAddr> Target;
+	bool bConsoleLaunched = false;
 
 	TWeakObjectPtr<AVesselPawn> Ship;
 	TWeakObjectPtr<ARovPawn> Rov;

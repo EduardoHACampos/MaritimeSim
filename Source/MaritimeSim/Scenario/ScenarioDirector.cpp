@@ -18,6 +18,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
 
 // Slew 0, shoulder 60 (lean forward), elbow 120 (unfold: forearm level), wrist pitch 30 (jaws pointing straight
@@ -202,6 +204,18 @@ void AScenarioDirector::SetWeather(int32 SeaPreset, int32 CurrentPreset, float W
 		return;
 	}
 	S->SetCurrentPreset(static_cast<ECurrentPreset>(CurrentPreset));
+	// -ScenarioSea=rough on the command line (calm, slight, moderate, rough, veryrough): every scenario starts in that
+	// sea instead of its own, with the preset's wind. For demos in heavier weather; the objectives stay the same.
+	FString SeaOverride;
+	if (FParse::Value(FCommandLine::Get(), TEXT("ScenarioSea="), SeaOverride))
+	{
+		SeaOverride = SeaOverride.ToLower();
+		SeaPreset = int32(SeaOverride.StartsWith(TEXT("v")) ? ESeaStatePreset::VeryRough
+			: SeaOverride.StartsWith(TEXT("r")) ? ESeaStatePreset::Rough
+			: SeaOverride.StartsWith(TEXT("m")) ? ESeaStatePreset::Moderate
+			: SeaOverride.StartsWith(TEXT("s")) ? ESeaStatePreset::Slight : ESeaStatePreset::Calm);
+		WindKn = -1.0f;
+	}
 	if (WindKn >= 0.0f)
 	{
 		FSeaState Sea = FSeaState::ForPreset(static_cast<ESeaStatePreset>(SeaPreset));

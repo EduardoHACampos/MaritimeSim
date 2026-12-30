@@ -15,6 +15,8 @@
 #include "IPAddress.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+#include "UI/MaritimeHud.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "GameFramework/PlayerController.h"
@@ -73,10 +75,13 @@ void UTelemetrySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	bool bValidIp = false;
 	Target->SetIp(TEXT("127.0.0.1"), bValidIp);
 
-	// If nobody is listening on the GNSS port yet, open the telemetry console in its own cmd window
-	// (not during the automatic underwater lighting test, which runs unattended).
+	// If nobody is listening on the GNSS port yet, open the telemetry console in its own cmd window, as soon as the
+	// simulation starts: on a real vessel the instrument network and the surface computer are up long before the ROV
+	// goes over the side (pre-dive checks are done on deck). Not during the automatic underwater lighting test and the
+	// network test, which run unattended, nor with -NoTelemetryConsole.
 	FString NetTest;
 	if (IsPortFree(PortGnss) && !FParse::Param(FCommandLine::Get(), TEXT("UnderwaterTest"))
+		&& !FParse::Param(FCommandLine::Get(), TEXT("NoTelemetryConsole"))
 		&& !FParse::Value(FCommandLine::Get(), TEXT("MaritimeNetTest="), NetTest))
 	{
 		LaunchConsole();
@@ -92,8 +97,10 @@ bool UTelemetrySubsystem::IsPortFree(int32 Port)
 	{
 		return false;
 	}
+	// The same address the console listens on (loopback only, so the Windows Firewall never has to ask).
 	TSharedRef<FInternetAddr> Address = Sockets->CreateInternetAddr();
-	Address->SetAnyAddress();
+	bool bValidIp = false;
+	Address->SetIp(TEXT("127.0.0.1"), bValidIp);
 	Address->SetPort(Port);
 	const bool bFree = Probe->Bind(*Address);
 	Probe->Close();
@@ -103,11 +110,28 @@ bool UTelemetrySubsystem::IsPortFree(int32 Port)
 
 void UTelemetrySubsystem::LaunchConsole()
 {
-	// Unreal ships its own Python, so the console works without installing anything.
+	// Unreal ships its own Python, so the console works without installing anything. The packaged game carries a
+	// minimal copy of it and the script at the same relative places (RuntimeDependencies in MaritimeSim.Build.cs).
 	const FString Python = FPaths::ConvertRelativePathToFull(FPaths::EngineDir() / TEXT("Binaries/ThirdParty/Python3/Win64/python.exe"));
 	const FString Script = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Tools/telemetry_console.py"));
-	const FString Args = FString::Printf(TEXT("/c start \"MaritimeSim Telemetry\" \"%s\" \"%s\""), *Python, *Script);
+	IFileManager& Files = IFileManager::Get();
+	if (!Files.FileExists(*Python) || !Files.FileExists(*Script))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Telemetry] console not opened: %s is missing. Likely cause: a package made without the "
+			"RuntimeDependencies of MaritimeSim.Build.cs, or files removed from the game folder. The UDP streams (ports %d-%d) still run, "
+			"so the console can be started by hand with any Python 3: python Tools/telemetry_console.py"),
+			Files.FileExists(*Python) ? *Script : *Python, PortGnss, PortLars);
+		UMaritimeHudSubsystem::Line(this, 1094, 10.0f, FColor::Orange,
+			TEXT("Telemetry console not found next to the game (UDP telemetry still streaming): see the log"));
+		return;
+	}
+	// -I: isolated, so a Python installed on the machine (PYTHONPATH, PYTHONHOME) can't interfere. -B: no .pyc files.
+	// --parent: the console closes itself when this process ends (the editor, or the game).
+	const FString Args = FString::Printf(TEXT("/c start \"MaritimeSim Telemetry\" \"%s\" -I -B \"%s\" --parent %u"),
+		*Python, *Script, FPlatformProcess::GetCurrentProcessId());
 	FPlatformProcess::CreateProc(TEXT("cmd.exe"), *Args, true, false, false, nullptr, 0, nullptr, nullptr);
+	bConsoleLaunched = true;
+	UE_LOG(LogTemp, Display, TEXT("[Telemetry] console opened in its own cmd window (%s)"), *Script);
 }
 
 void UTelemetrySubsystem::Deinitialize()
